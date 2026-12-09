@@ -20,7 +20,6 @@ let panelState = null;
 let currentView = '3d';
 let toastTimer = null;
 let chipsOpen = false;
-const runningMembers = new Map();
 
 function isOwner() {
   return S.getState().settings.role !== 'team';
