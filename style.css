@@ -125,6 +125,31 @@ input,select,textarea{font-family:inherit;font-size:inherit}
 .sceneLabel:hover{border-color:var(--accent)}
 @media (max-width:860px){ .sceneLabel{font-size:10px;padding:2px 7px} }
 
+
+/* ---------- أزرار التنقل: شريط على الديسكتوب وشيت على الموبايل ---------- */
+.chipsToggle{
+  position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:6;
+  display:none;align-items:center;gap:6px;
+  background:rgba(12,15,21,.88);border:1px solid var(--line);border-radius:999px;
+  padding:8px 14px;font-size:12px;font-weight:700;color:var(--txt);
+}
+.chipsToggle .count{background:var(--accent);color:#1a1205;border-radius:999px;padding:0 6px;font-size:11px;font-weight:800}
+.chipsToggle .chev{color:var(--muted);font-size:11px}
+.chipsScrim{position:absolute;inset:0;background:rgba(4,6,10,.55);z-index:5;display:none}
+@media (max-width:620px){
+  .chipsToggle{display:inline-flex}
+  .chips{display:none}
+  body.chips-open .chips{
+    display:flex;position:absolute;left:0;right:0;bottom:0;top:auto;transform:none;
+    max-width:none;border-radius:16px 16px 0 0;max-height:62vh;overflow:auto;
+    justify-content:flex-start;padding:12px;gap:6px;background:var(--panel);
+    border-top:1px solid var(--line);z-index:7;
+  }
+  body.chips-open .chips button{font-size:12px;padding:8px 12px}
+  body.chips-open .chips .dot{width:8px;height:8px}
+  body.chips-open #chipsScrim{display:block}
+}
+
 /* ---------- board ---------- */
 .viewBoard{padding:14px 16px 40px;overflow:auto}
 .todayStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
