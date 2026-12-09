@@ -28,51 +28,9 @@ const PLACES = {
   board: { x: 0, z: -10.6, radius: 20 },
 };
 
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function makeLabel(text, dotColor, scale) {
-  const w = 512, h = 128;
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  roundRect(ctx, 10, 22, w - 20, h - 44, 26);
-  ctx.fillStyle = 'rgba(10,13,19,0.84)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(w - 42, h / 2, 11, 0, Math.PI * 2);
-  ctx.fillStyle = dotColor || '#3ddc84';
-  ctx.fill();
-  let label = String(text || '');
-  if (label.length > 20) label = label.slice(0, 19) + '…';
-  ctx.fillStyle = '#eef2fa';
-  ctx.font = '700 40px "Segoe UI", Tahoma, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.direction = 'rtl';
-  ctx.fillText(label, w / 2 - 6, h / 2);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  const s = scale || 1;
-  sprite.scale.set(2.9 * s, 0.72 * s, 1);
-  return sprite;
-}
-
 export function createOffice(container, opts) {
   const options = opts || {};
   const onPick = options.onPick || function () {};
-  const onHover = options.onHover || function () {};
 
   let renderer;
   try {
@@ -87,6 +45,41 @@ export function createOffice(container, opts) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
+  // طبقة النصوص: HTML فوق الكانفس عشان العربي يتكتب صح في كل المتصفحات
+  const overlay = document.createElement('div');
+  overlay.className = 'sceneOverlay';
+  container.appendChild(overlay);
+
+  const labels = [];
+  const dynamicLabels = [];
+
+  function addLabel(el, x, y, z, pick, dynamic) {
+    overlay.appendChild(el);
+    if (pick) {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onPick(pick);
+      });
+    }
+    const entry = { el, pos: new THREE.Vector3(x, y, z) };
+    labels.push(entry);
+    if (dynamic) dynamicLabels.push(entry);
+    return entry;
+  }
+
+  function makeLabel(text, dotColor, x, y, z, pick, dynamic, extraClass) {
+    const el = document.createElement('div');
+    el.className = 'sceneLabel' + (extraClass ? ' ' + extraClass : '');
+    const dot = document.createElement('i');
+    dot.style.background = dotColor || '#3ddc84';
+    const span = document.createElement('span');
+    span.textContent = text;
+    el.appendChild(dot);
+    el.appendChild(span);
+    return addLabel(el, x, y, z, pick, dynamic);
+  }
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0d13);
   scene.fog = new THREE.Fog(0x0a0d13, 42, 78);
@@ -94,8 +87,7 @@ export function createOffice(container, opts) {
   const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 300);
   const cam = { theta: Math.PI / 2 - 0.42, phi: 0.88, radius: 28, target: new THREE.Vector3(0.5, 0.9, -1) };
 
-  const hemi = new THREE.HemisphereLight(0xdfe9ff, 0x1a1d24, 1.15);
-  scene.add(hemi);
+  scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x1a1d24, 1.15));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
   sun.position.set(14, 24, 12);
   sun.castShadow = true;
@@ -114,7 +106,7 @@ export function createOffice(container, opts) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W, FLOOR_D), std(0x171c25, { roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
-  floor.userData = { pickType: 'floor' };
+  floor.userData = { pickType: 'place', id: 'reception' };
   scene.add(floor);
 
   const grid = new THREE.GridHelper(FLOOR_W, 30, 0x232c3a, 0x1a212c);
@@ -134,7 +126,6 @@ export function createOffice(container, opts) {
   sideWall.receiveShadow = true;
   scene.add(sideWall);
 
-  // شريط إضاءة على الحوائط
   const strip = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W, 0.08), new THREE.MeshBasicMaterial({ color: 0xff8a2b }));
   strip.position.set(0, 4.1, -FLOOR_D / 2 + 0.02);
   scene.add(strip);
@@ -149,14 +140,12 @@ export function createOffice(container, opts) {
   counterTop.position.y = 1.12;
   const backPanel = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.7, 0.12), std(0x212836));
   backPanel.position.set(0, 0.9, -0.9);
-  const sign = makeLabel('استقبال', '#ff8a2b', 1.05);
-  sign.position.set(0, 2.5, 0);
-  reception.add(counter, counterTop, backPanel, sign);
+  reception.add(counter, counterTop, backPanel);
   reception.position.set(PLACES.reception.x, 0, PLACES.reception.z);
-  reception.userData = { pickType: 'place', id: 'reception' };
-  counter.userData = { pickType: 'place', id: 'reception' };
-  backPanel.userData = { pickType: 'place', id: 'reception' };
+  const receptionPick = { pickType: 'place', id: 'reception' };
+  reception.traverse((o) => { if (o.isMesh) o.userData = receptionPick; });
   scene.add(reception);
+  makeLabel('استقبال', '#ff8a2b', PLACES.reception.x, 2.5, PLACES.reception.z, receptionPick, false);
 
   /* ---------------- غرفة الاجتماعات ---------------- */
   const meeting = new THREE.Group();
@@ -174,22 +163,16 @@ export function createOffice(container, opts) {
     chair.castShadow = true;
     meeting.add(chair);
   }
-  const mWalls = [
-    [5.6, 0.06, 0.06, 0, 0],
-    [0.06, 0.06, 5.6, 2.8, 0],
-    [0.06, 0.06, 5.6, -2.8, 0],
-  ];
-  mWalls.forEach((w) => {
+  [[5.6, 0.06, 0.06, 0, 0], [0.06, 0.06, 5.6, 2.8, 0], [0.06, 0.06, 5.6, -2.8, 0]].forEach((w) => {
     const pane = new THREE.Mesh(new THREE.BoxGeometry(w[0], 2.4, w[2]), glass);
     pane.position.set(w[3], 1.2, w[4]);
     meeting.add(pane);
   });
-  const meetingSign = makeLabel('غرفة الاجتماعات', '#7aa2ff', 1.05);
-  meetingSign.position.set(0, 3.1, 0);
-  meeting.add(meetingSign);
   meeting.position.set(PLACES.meeting.x, 0, PLACES.meeting.z);
-  meeting.traverse((o) => { if (o.isMesh) o.userData = { pickType: 'place', id: 'meeting' }; });
+  const meetingPick = { pickType: 'place', id: 'meeting' };
+  meeting.traverse((o) => { if (o.isMesh) o.userData = meetingPick; });
   scene.add(meeting);
+  makeLabel('غرفة الاجتماعات', '#7aa2ff', PLACES.meeting.x, 3.1, PLACES.meeting.z, meetingPick, false);
 
   /* ---------------- لوحة المهام على الحيطة ---------------- */
   const boardCanvas = document.createElement('canvas');
@@ -199,50 +182,41 @@ export function createOffice(container, opts) {
   boardTex.colorSpace = THREE.SRGBColorSpace;
   const boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.1), new THREE.MeshBasicMaterial({ map: boardTex }));
   boardMesh.position.set(1.5, 2.4, -FLOOR_D / 2 + 0.06);
-  boardMesh.userData = { pickType: 'place', id: 'board' };
+  const boardPick = { pickType: 'place', id: 'board' };
+  boardMesh.userData = boardPick;
   scene.add(boardMesh);
+  makeLabel('لوحة المهام', '#c084fc', 1.5, 4.35, -FLOOR_D / 2 + 0.1, boardPick, false);
 
   function drawBoard(state) {
     const ctx = boardCanvas.getContext('2d');
     const w = boardCanvas.width, h = boardCanvas.height;
     ctx.clearRect(0, 0, w, h);
-    roundRect(ctx, 4, 4, w - 8, h - 8, 24);
     ctx.fillStyle = '#10151d';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,138,43,0.5)';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#e9edf6';
-    ctx.font = '700 46px "Segoe UI", Tahoma, sans-serif';
-    ctx.fillText('لوحة المهام', w - 40, 74);
-    ctx.font = '400 26px "Segoe UI", Tahoma, sans-serif';
-    ctx.fillStyle = '#8d97ab';
-    ctx.fillText('اضغط عليها تفتح اللوحة الكاملة', w - 40, 112);
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,138,43,0.55)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
 
     const tasks = (state && state.tasks) || [];
-    const counts = [
-      { label: 'جديدة', n: tasks.filter((t) => t.status === 'new').length, c: '#7aa2ff' },
-      { label: 'قيد التنفيذ', n: tasks.filter((t) => t.status === 'doing').length, c: '#ffb020' },
-      { label: 'بانتظار المراجعة', n: tasks.filter((t) => t.status === 'review').length, c: '#c084fc' },
-      { label: 'مكتملة', n: tasks.filter((t) => t.status === 'done').length, c: '#3ddc84' },
+    const rows = [
+      { n: tasks.filter((t) => t.status === 'new').length, c: '#7aa2ff' },
+      { n: tasks.filter((t) => t.status === 'doing').length, c: '#ffb020' },
+      { n: tasks.filter((t) => t.status === 'review').length, c: '#c084fc' },
+      { n: tasks.filter((t) => t.status === 'done').length, c: '#3ddc84' },
     ];
-    const colW = (w - 80) / 4;
-    counts.forEach((row, i) => {
-      const x = w - 40 - colW * (i + 1) + 10;
-      const y = 160;
-      ctx.fillStyle = 'rgba(255,255,255,0.04)';
-      roundRect(ctx, x, y, colW - 16, 200, 18);
-      ctx.fill();
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    const colW = (w - 100) / 4;
+    rows.forEach((row, i) => {
+      const x = 50 + colW * i;
+      const barH = 210 * (row.n / max);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(x + 10, 90, colW - 40, 230);
       ctx.fillStyle = row.c;
-      ctx.font = '800 62px "Segoe UI", Tahoma, sans-serif';
+      ctx.fillRect(x + 10, 320 - barH, colW - 40, barH);
+      ctx.fillStyle = '#e9edf6';
+      ctx.font = '800 58px "Segoe UI", Tahoma, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(String(row.n), x + (colW - 16) / 2, y + 96);
-      ctx.fillStyle = '#c9d3e3';
-      ctx.font = '600 26px "Segoe UI", Tahoma, sans-serif';
-      ctx.fillText(row.label, x + (colW - 16) / 2, y + 150);
+      ctx.fillText(String(row.n), x + 10 + (colW - 40) / 2, 70);
     });
     boardTex.needsUpdate = true;
   }
@@ -292,9 +266,9 @@ export function createOffice(container, opts) {
     return g;
   }
 
-  function makeAvatar(member, deptColor) {
+  function makeAvatar(member) {
     const g = new THREE.Group();
-    const color = new THREE.Color(member.color || deptColor || '#7aa2ff');
+    const color = new THREE.Color(member.color || '#7aa2ff');
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.5, 4, 12), std(color.getHex(), { roughness: 0.55 }));
     body.position.y = 0.78;
     body.castShadow = true;
@@ -304,18 +278,11 @@ export function createOffice(container, opts) {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.36, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 }));
     disc.rotation.x = -Math.PI / 2;
     disc.position.y = 0.03;
-
-    const avail = member.availability || 'free';
-    const dot = avail === 'free' ? '#3ddc84' : avail === 'busy' ? '#ffb020' : avail === 'meeting' ? '#7aa2ff' : '#8d97ab';
-    const label = makeLabel(member.name, dot, 0.78);
-    label.position.y = 1.95;
-
-    g.add(body, head, disc, label);
-    const pickData = { pickType: 'member', id: member.id };
-    [body, head].forEach((m) => { m.userData = pickData; });
-    label.userData = pickData;
-    g.userData = pickData;
-    return g;
+    g.add(body, head, disc);
+    const pick = { pickType: 'member', id: member.id };
+    body.userData = pick;
+    head.userData = pick;
+    return { group: g, pick };
   }
 
   function clearDynamic() {
@@ -323,11 +290,14 @@ export function createOffice(container, opts) {
       const child = dynamic.children.pop();
       child.traverse((o) => {
         if (o.geometry) o.geometry.dispose();
-        if (o.material) {
-          if (o.material.map) o.material.map.dispose();
-          o.material.dispose();
-        }
+        if (o.material) o.material.dispose();
       });
+    }
+    while (dynamicLabels.length) {
+      const entry = dynamicLabels.pop();
+      if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+      const i = labels.indexOf(entry);
+      if (i >= 0) labels.splice(i, 1);
     }
     pickables = [];
     bobbing = [];
@@ -356,35 +326,34 @@ export function createOffice(container, opts) {
 
       const desk = makeDesk(dept.color);
       desk.position.set(x, 0, z - 1.1);
-      desk.traverse((o) => { if (o.isMesh) o.userData = { pickType: 'dept', id: dept.id }; });
+      desk.traverse((o) => { if (o.isMesh) { o.userData = { pickType: 'dept', id: dept.id }; pickables.push(o); } });
       dynamic.add(desk);
-      desk.traverse((o) => { if (o.isMesh) pickables.push(o); });
 
-      const sign = makeLabel(dept.name, dept.color, 0.95);
-      sign.position.set(x, 2.5, z - 0.4);
-      sign.userData = { pickType: 'dept', id: dept.id };
-      dynamic.add(sign);
-      pickables.push(sign);
+      makeLabel(dept.name, dept.color, x, 2.55, z - 0.4, { pickType: 'dept', id: dept.id }, true);
 
       const team = members.filter((m) => m.deptId === dept.id);
       team.forEach((member, j) => {
-        const avatar = makeAvatar(member, dept.color);
+        const avatar = makeAvatar(member);
         const offset = (j - (team.length - 1) / 2) * 1.35;
-        avatar.position.set(x + offset, 0, z + 1.5);
-        avatar.rotation.y = Math.PI + offset * 0.12;
-        dynamic.add(avatar);
-        avatar.traverse((o) => { if (o.isMesh || o.isSprite) pickables.push(o); });
-        bobbing.push({ group: avatar, phase: Math.random() * Math.PI * 2, baseY: 0 });
+        avatar.group.position.set(x + offset, 0, z + 1.5);
+        avatar.group.rotation.y = Math.PI + offset * 0.12;
+        dynamic.add(avatar.group);
+        avatar.group.traverse((o) => { if (o.isMesh) pickables.push(o); });
+        bobbing.push({ group: avatar.group, phase: Math.random() * Math.PI * 2, baseY: 0 });
+        const avail = member.availability || 'free';
+        const dot = avail === 'free' ? '#3ddc84' : avail === 'busy' ? '#ffb020' : avail === 'meeting' ? '#7aa2ff' : '#8d97ab';
+        makeLabel(member.name, dot, x + offset, 2.0, z + 1.5, avatar.pick, true);
       });
     });
 
     const unassigned = members.filter((m) => !depts.some((d) => d.id === m.deptId));
     unassigned.forEach((member, j) => {
-      const avatar = makeAvatar(member, '#7aa2ff');
-      avatar.position.set(-6 + j * 1.4, 0, 9);
-      dynamic.add(avatar);
-      avatar.traverse((o) => { if (o.isMesh || o.isSprite) pickables.push(o); });
-      bobbing.push({ group: avatar, phase: Math.random() * Math.PI * 2, baseY: 0 });
+      const avatar = makeAvatar(member);
+      avatar.group.position.set(-6 + j * 1.4, 0, 9);
+      dynamic.add(avatar.group);
+      avatar.group.traverse((o) => { if (o.isMesh) pickables.push(o); });
+      bobbing.push({ group: avatar.group, phase: Math.random() * Math.PI * 2, baseY: 0 });
+      makeLabel(member.name, '#7aa2ff', -6 + j * 1.4, 2.0, 9, avatar.pick, true);
     });
   }
 
@@ -416,7 +385,6 @@ export function createOffice(container, opts) {
   let pinchStart = 0;
   let pinchRadius = 0;
   let downInfo = null;
-  let lastHoverId = null;
 
   const dom = renderer.domElement;
 
@@ -451,12 +419,7 @@ export function createOffice(container, opts) {
   dom.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) {
       const ud = hitTest(e);
-      const id = ud ? ud.pickType + ':' + ud.id : null;
-      if (id !== lastHoverId) {
-        lastHoverId = id;
-        dom.style.cursor = id ? 'pointer' : 'grab';
-        onHover(ud);
-      }
+      dom.style.cursor = ud ? 'pointer' : 'grab';
       return;
     }
     const prev = pointers.get(e.pointerId);
@@ -512,8 +475,22 @@ export function createOffice(container, opts) {
   if (window.ResizeObserver) new ResizeObserver(resize).observe(container);
   else window.addEventListener('resize', resize);
 
+  const tmpVec = new THREE.Vector3();
   const clock = new THREE.Clock();
   let running = true;
+
+  function positionLabels() {
+    const w = container.clientWidth || 1;
+    const h = container.clientHeight || 1;
+    for (const entry of labels) {
+      tmpVec.copy(entry.pos).project(camera);
+      if (tmpVec.z > 1) { entry.el.style.display = 'none'; continue; }
+      entry.el.style.display = '';
+      const x = (tmpVec.x * 0.5 + 0.5) * w;
+      const y = (-tmpVec.y * 0.5 + 0.5) * h;
+      entry.el.style.transform = 'translate(-50%,-100%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    }
+  }
 
   function frame() {
     if (!running) return;
@@ -532,6 +509,7 @@ export function createOffice(container, opts) {
     });
     applyCamera();
     renderer.render(scene, camera);
+    positionLabels();
     requestAnimationFrame(frame);
   }
   applyCamera();
@@ -545,7 +523,7 @@ export function createOffice(container, opts) {
         focusOn(PLACES[place].x, PLACES[place].z, PLACES[place].radius);
         return;
       }
-      const dept = (currentState && currentState.departments || []).find((d) => d.id === place);
+      const dept = ((currentState && currentState.departments) || []).find((d) => d.id === place);
       if (dept) focusOn(dept.x, dept.z, 17);
     },
     reset() {
@@ -558,6 +536,7 @@ export function createOffice(container, opts) {
       running = false;
       renderer.dispose();
       if (dom.parentNode) dom.parentNode.removeChild(dom);
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
     },
   };
 }
