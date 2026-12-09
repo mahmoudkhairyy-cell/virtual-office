@@ -290,6 +290,7 @@ input,select,textarea{font-family:inherit;font-size:inherit}
   .viewBoard{padding:10px 10px 90px}
   .todayStrip{grid-template-columns:1fr;gap:8px}
   .todayCard ul{max-height:none}
+  .teamStrip{flex-wrap:wrap;overflow:visible;gap:6px}
   .board{display:block;overflow:visible}
   .col{width:auto;flex:none;margin-bottom:10px;scroll-snap-align:none}
   .panel{
