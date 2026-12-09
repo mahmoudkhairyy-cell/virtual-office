@@ -185,7 +185,7 @@ export function createOffice(container, opts) {
   const boardPick = { pickType: 'place', id: 'board' };
   boardMesh.userData = boardPick;
   scene.add(boardMesh);
-  makeLabel('لوحة المهام', '#c084fc', 1.5, 4.35, -FLOOR_D / 2 + 0.1, boardPick, false);
+  makeLabel('لوحة المهام', '#c084fc', 1.5, 4.6, -FLOOR_D / 2 + 0.1, boardPick, false, 'boardLabel');
 
   function drawBoard(state) {
     const ctx = boardCanvas.getContext('2d');
@@ -479,10 +479,29 @@ export function createOffice(container, opts) {
   const clock = new THREE.Clock();
   let running = true;
 
+  function projectRect(cx, cy, cz, hw, hh, w, h) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const corners = [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx - hw, cy + hh], [cx + hw, cy + hh]];
+    for (const c of corners) {
+      tmpVec.set(c[0], c[1], cz).project(camera);
+      if (tmpVec.z > 1) return null;
+      const sx = (tmpVec.x * 0.5 + 0.5) * w;
+      const sy = (-tmpVec.y * 0.5 + 0.5) * h;
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx);
+      y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
+    return { x0, y0, x1, y1 };
+  }
+
+  const overlaps = (a, b) => !!b && !(a.x1 < b.x0 || a.x0 > b.x1 || a.y1 < b.y0 || a.y0 > b.y1);
+
+  // بترتب النصوص فوق الكانفس: مفيش لافتة فوق التانية ولا فوق لوحة المهام
   function positionLabels() {
     const w = container.clientWidth || 1;
     const h = container.clientHeight || 1;
     const compact = w < 620;
+    const boardRect = projectRect(1.5, 2.4, -FLOOR_D / 2 + 0.06, 3.8, 1.55, w, h);
+    const placed = [];
     for (const entry of labels) {
       const isMember = entry.el.classList.contains('member');
       if (compact && isMember) { entry.el.style.display = 'none'; continue; }
@@ -490,9 +509,25 @@ export function createOffice(container, opts) {
       if (tmpVec.z > 1) { entry.el.style.display = 'none'; continue; }
       entry.el.style.display = '';
       if (!entry.w) entry.w = entry.el.offsetWidth || 0;
+      if (!entry.h) entry.h = entry.el.offsetHeight || 22;
       const half = (entry.w || 0) / 2 + 4;
       const x = clamp((tmpVec.x * 0.5 + 0.5) * w, half, w - half);
-      const y = (-tmpVec.y * 0.5 + 0.5) * h;
+      let y = (-tmpVec.y * 0.5 + 0.5) * h;
+      let rect = { x0: x - half, x1: x + half, y0: y - entry.h, y1: y };
+      let tries = 0;
+      const ignoreBoard = entry.el.classList.contains('boardLabel');
+      const blocked = () => {
+        if (placed.some((p) => overlaps(rect, p))) return true;
+        if (!ignoreBoard && boardRect && overlaps(rect, boardRect)) return true;
+        return false;
+      };
+      while (blocked() && tries < 5) {
+        y += entry.h + 5;
+        rect = { x0: x - half, x1: x + half, y0: y - entry.h, y1: y };
+        tries += 1;
+      }
+      if (y > h - 4) { y = h - 4; rect = { x0: x - half, x1: x + half, y0: y - entry.h, y1: y }; }
+      placed.push(rect);
       entry.el.style.transform = 'translate(-50%,-100%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
     }
   }
