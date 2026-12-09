@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>المقر الافتراضي 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff8a2b'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%231a1205'%3E%E2%97%88%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">◈</div>
+      <div class="brandText">
+        <h1 id="officeName">مقر تجريبي</h1>
+        <p id="officeField">بيانات تجريبية قابلة للتعديل</p>
+      </div>
+    </div>
+
+    <div class="viewTabs" id="viewTabs">
+      <button data-view="3d" class="on">المكتب 3D</button>
+      <button data-view="board">اللوحة 2D</button>
+    </div>
+
+    <div class="topActions">
+      <button id="btnToday" class="ghost">لوحة اليوم <span class="pill" id="todayCount">0</span></button>
+      <button id="btnSettings" class="ghost">الإعدادات</button>
+      <div class="roleSwitch" id="roleSwitch" title="تبديل طريقة العرض">
+        <button data-role="owner" class="on">المالك</button>
+        <button data-role="team">فريق</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="demoBanner" class="banner">
+    <span>فيه بيانات تجريبية معلّمة بـ«تجريبي». تعدّلها أو تحذفها من الإعدادات في أي وقت.</span>
+    <button id="btnClearDemo" class="linkBtn">احذف البيانات التجريبية</button>
+    <button id="btnCloseBanner" class="xBtn" aria-label="إخفاء">×</button>
+  </div>
+
+  <main id="main">
+    <section id="view3d" class="view view3d">
+      <div id="scene"></div>
+      <div id="navChips" class="chips"></div>
+      <div class="sceneHint" id="sceneHint">اسحب للف حول المكتب · اضغط على أي شخص أو قسم</div>
+      <div class="legend" id="legend"></div>
+      <div id="sceneFallback" class="sceneFallback" hidden>
+        <p>متصفحك مش مشغّل الرسوميات ثلاثية الأبعاد. اللوحة 2D فيها نفس الشغل.</p>
+        <button class="btn" data-goto-board>افتح اللوحة 2D</button>
+      </div>
+    </section>
+
+    <section id="viewBoard" class="view viewBoard" hidden>
+      <div id="todayStrip" class="todayStrip"></div>
+      <div id="teamStrip" class="teamStrip"></div>
+      <div id="board" class="board"></div>
+      <section id="leadsSection" class="leads" hidden>
+        <div class="leadsHead">
+          <h2>العملاء المحتملون</h2>
+          <button id="btnAddLead" class="btn small">+ عميل</button>
+        </div>
+        <div id="leadsList" class="leadsList"></div>
+      </section>
+    </section>
+  </main>
+
+  <aside id="panel" class="panel" hidden>
+    <button id="panelClose" class="panelClose" aria-label="إغلاق">×</button>
+    <div id="panelBody" class="panelBody"></div>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
