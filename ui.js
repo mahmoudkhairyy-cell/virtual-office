@@ -18,6 +18,7 @@ let office = null;
 let panelState = null;
 let currentView = '3d';
 let toastTimer = null;
+let chipsOpen = false;
 
 function isOwner() {
   return S.getState().settings.role !== 'team';
@@ -283,6 +284,8 @@ function renderChips() {
     `<button data-act="reset-camera"><span class="dot" style="background:#8d97ab"></span>الكل</button>`,
   ];
   $('#navChips').innerHTML = chips.join('');
+  const countEl = $('#chipsCount');
+  if (countEl) countEl.textContent = String(s.departments.length);
 }
 
 function renderLegend() {
@@ -660,6 +663,7 @@ function handleAction(act, id, el) {
     case 'open-place': openPanel({ type: 'place', id }); break;
     case 'open-today': openPanel({ type: 'today' }); break;
     case 'focus': {
+      setChipsOpen(false);
       if (office) office.focus(id);
       if (id === 'board') { openPanel({ type: 'place', id: 'board' }); }
       else if (id === 'meeting' || id === 'reception') openPanel({ type: 'place', id });
@@ -820,12 +824,21 @@ function handleAction(act, id, el) {
   }
 }
 
+/* ---------------- شريط التنقل على الموبايل ---------------- */
+function setChipsOpen(v) {
+  chipsOpen = !!v;
+  document.body.classList.toggle('chips-open', chipsOpen);
+  const btn = $('#chipsToggle');
+  if (btn) btn.setAttribute('aria-expanded', chipsOpen ? 'true' : 'false');
+}
+
 /* ---------------- التبديل بين العروض ---------------- */
 function setView(view) {
   currentView = view;
   $('#view3d').hidden = view !== '3d';
   $('#viewBoard').hidden = view !== 'board';
   $$('#viewTabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+  setChipsOpen(false);
   if (view === '3d' && office) {
     office.resize();
     office.setState(S.getState());
@@ -840,6 +853,11 @@ export function init(opts) {
     const b = e.target.closest('button');
     if (b && b.dataset.view) setView(b.dataset.view);
   });
+
+  const chipsBtn = $('#chipsToggle');
+  if (chipsBtn) chipsBtn.addEventListener('click', () => setChipsOpen(!chipsOpen));
+  const chipsScrim = $('#chipsScrim');
+  if (chipsScrim) chipsScrim.addEventListener('click', () => setChipsOpen(false));
 
   $('#btnToday').addEventListener('click', () => openPanel({ type: 'today' }));
   $('#btnSettings').addEventListener('click', () => openSettings());
@@ -908,5 +926,5 @@ export function init(opts) {
   S.subscribe(() => renderAll());
   renderAll();
   setView(opts && opts.view ? opts.view : '3d');
-  return { setView, openPanel, closePanel, toast };
-      }
+  return { setView, openPanel, closePanel, toast, setChipsOpen };
+}
