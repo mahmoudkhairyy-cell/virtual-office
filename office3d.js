@@ -342,7 +342,8 @@ export function createOffice(container, opts) {
         bobbing.push({ group: avatar.group, phase: Math.random() * Math.PI * 2, baseY: 0 });
         const avail = member.availability || 'free';
         const dot = avail === 'free' ? '#3ddc84' : avail === 'busy' ? '#ffb020' : avail === 'meeting' ? '#7aa2ff' : '#8d97ab';
-        makeLabel(member.name, dot, x + offset, 2.0, z + 1.5, avatar.pick, true, 'member');
+        const labelText = avail === 'busy' ? member.name + ' · شغال' : member.name;
+        makeLabel(labelText, dot, x + offset, 2.0, z + 1.5, avatar.pick, true, 'member' + (avail === 'busy' ? ' busy' : ''));
       });
     });
 

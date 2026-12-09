@@ -1,5 +1,6 @@
 // ui.js — كل الواجهة: اللوحة، البطاقات، النوافذ، الإعدادات
 import * as S from './store.js';
+import { askEmployee } from './brain.js';
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -19,6 +20,7 @@ let panelState = null;
 let currentView = '3d';
 let toastTimer = null;
 let chipsOpen = false;
+const runningMembers = new Map();
 
 function isOwner() {
   return S.getState().settings.role !== 'team';
@@ -77,6 +79,7 @@ function renderPanel() {
 /* ---------------- بطاقة الشخص ---------------- */
 function kindBadge(m) {
   if (m.kind === 'owner') return '<span class="badge owner">المالك</span>';
+  if (m.kind === 'ai') return '<span class="badge ai">موظف AI</span>';
   if (m.kind === 'demo') return '<span class="badge demo">تجريبي</span>';
   if (m.kind === 'assistant') return '<span class="badge assistant">مساعد AI — غير مربوط</span>';
   return '<span class="badge">موظف</span>';
@@ -86,6 +89,7 @@ function memberCard(id) {
   const s = S.getState();
   const m = s.members.find((x) => x.id === id);
   if (!m) return '<p class="empty">الشخص ده مش موجود.</p>';
+  if (m.kind === 'ai') return aiMemberCard(m, s);
   const open = s.tasks.filter((t) => t.ownerId === m.id && t.status !== 'done');
   const done = s.tasks.filter((t) => t.ownerId === m.id && t.status === 'done');
   const av = S.availMeta(m.availability);
@@ -129,6 +133,112 @@ function memberCard(id) {
       ${canEdit && m.kind !== 'owner' ? `<button class="btn danger small" data-act="delete-member" data-id="${esc(m.id)}">حذف</button>` : ''}
     </div>
   `;
+}
+
+const runningMembers = new Map();
+const aiDrafts = {};
+
+function runHTML(r) {
+  const when = new Date(r.at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+  if (r.error) {
+    return `<div class="aiRun bad">
+      <div class="aiPrompt">${esc(r.prompt)}</div>
+      <div class="aiResult">${esc(r.error)}</div>
+      <div class="aiMeta">${esc(when)}</div>
+    </div>`;
+  }
+  const secs = r.ms ? ' · ' + Math.max(1, Math.round(r.ms / 1000)) + 'ث' : '';
+  return `<div class="aiRun">
+    <div class="aiPrompt">${esc(r.prompt)}</div>
+    <div class="aiResult">${esc(r.result)}</div>
+    <div class="aiMeta">${esc(when)}${esc(secs)} <button class="mini" data-act="copy-run">انسخ</button></div>
+  </div>`;
+}
+
+function aiMemberCard(m, s) {
+  const runs = [];
+  s.tasks.filter((t) => t.ownerId === m.id).forEach((t) => {
+    (t.runs || []).forEach((r) => runs.push(r));
+  });
+  runs.sort((a, b) => b.at - a.at);
+  const busy = runningMembers.has(m.id);
+  const av = S.availMeta(m.availability);
+  const draft = aiDrafts[m.id] || '';
+  return `
+    <div class="headRow">
+      <div class="avBig" style="background:${esc(m.color || '#7aa2ff')}">${esc(S.initials(m.name))}</div>
+      <div style="min-width:0">
+        <h2>${esc(m.name)}</h2>
+        <div class="panelSub">${esc(m.title || 'من غير مسمى')} · ${esc(S.deptName(m.deptId))}</div>
+      </div>
+    </div>
+    <div>${kindBadge(m)} <span class="badge">${esc(av.label)}</span></div>
+    <div class="section">
+      <h3>مهمة جديدة</h3>
+      <textarea id="aiPrompt" class="aiInput" rows="3" placeholder="اكتب المهمة…">${esc(draft)}</textarea>
+      <div class="btnRow">
+        <button class="btn" data-act="ai-run" data-id="${esc(m.id)}"${busy ? ' disabled' : ''}>${busy ? 'بيشتغل…' : 'شغّله'}</button>
+        ${runs.length ? `<button class="btn sec small" data-act="ai-clear" data-id="${esc(m.id)}">امسح شغله</button>` : ''}
+      </div>
+      <p class="empty">${busy ? 'استنى لما يخلص ويرجعلك بالنتيجة.' : 'اكتب المهمة، وهو بيشتغل عليها ويرجعلك بالنتيجة هنا.'}</p>
+    </div>
+    <div class="section">
+      <h3>شغله (${runs.length})</h3>
+      ${runs.length ? runs.map(runHTML).join('') : '<p class="empty">لسه مفيش شغل. اكتب أول مهمة فوق.</p>'}
+    </div>
+    <div class="section">
+      <h3>شغله الأساسي</h3>
+      <p style="font-size:13px;margin:0">${esc(m.responsibilities || 'مفيش وصف.')}</p>
+    </div>
+  `;
+}
+
+async function runEmployee(memberId) {
+  const s = S.getState();
+  const m = s.members.find((x) => x.id === memberId);
+  if (!m) return;
+  if (runningMembers.has(memberId)) { toast('الموظف مشغول دلوقتي، استنى يخلص.'); return; }
+  const ta = $('#aiPrompt');
+  const prompt = ((ta ? ta.value : '') || aiDrafts[memberId] || '').trim();
+  if (!prompt) { toast('اكتب المهمة الأول.'); return; }
+  if (prompt.length > 1200) { toast('المهمة طويلة أوي، اختصرها شوية.'); return; }
+
+  aiDrafts[memberId] = '';
+  const history = [];
+  s.tasks.filter((t) => t.ownerId === memberId).forEach((t) => {
+    (t.runs || []).forEach((r) => { if (r.result) history.push({ at: r.at, prompt: r.prompt, result: r.result }); });
+  });
+  history.sort((a, b) => a.at - b.at);
+
+  const task = S.addTask({ title: prompt, ownerId: memberId, status: 'doing', output: '' });
+  runningMembers.set(memberId, task.id);
+  S.commit((st) => {
+    const mm = st.members.find((x) => x.id === memberId);
+    if (mm) { mm.availability = 'busy'; mm.lastUpdate = 'شغال على: ' + prompt.slice(0, 60); }
+  });
+  toast('الموظف بيشتغل على المهمة…');
+
+  const res = await askEmployee({ member: m, prompt, history: history.slice(-2) });
+  runningMembers.delete(memberId);
+
+  S.commit((st) => {
+    const t = st.tasks.find((x) => x.id === task.id);
+    const mm = st.members.find((x) => x.id === memberId);
+    if (t) {
+      t.runs = Array.isArray(t.runs) ? t.runs : [];
+      t.runs.push(res.ok
+        ? { at: Date.now(), prompt, result: res.text, ms: res.ms, model: res.model }
+        : { at: Date.now(), prompt, error: res.message || 'حصلت مشكلة في الخدمة.' });
+      t.status = res.ok ? 'done' : 'new';
+      t.output = res.ok ? res.text.slice(0, 160) : '';
+      t.updatedAt = Date.now();
+    }
+    if (mm) {
+      mm.availability = 'free';
+      mm.lastUpdate = res.ok ? 'خلص: ' + prompt.slice(0, 50) : 'محاولة ما نجحتش: ' + prompt.slice(0, 40);
+    }
+  });
+  toast(res.ok ? 'الموظف خلّص المهمة.' : (res.message || 'مش قادر يشتغل دلوقتي.'));
 }
 
 function taskRow(t) {
@@ -702,6 +812,27 @@ function handleAction(act, id, el) {
       S.updateMember(id, { availability: value, lastUpdate: 'الحالة اتغيّرت: ' + S.availMeta(value).label });
       break;
     }
+    case 'ai-run': {
+      runEmployee(id);
+      break;
+    }
+    case 'ai-clear': {
+      if (!isOwner()) return;
+      if (!confirm('تحذف كل شغل الموظف ده؟')) return;
+      S.getState().tasks.filter((t) => t.ownerId === id).map((t) => t.id).forEach((tid) => S.removeTask(tid));
+      toast('شغله اتمسح');
+      break;
+    }
+    case 'copy-run': {
+      const box = el.closest('.aiRun');
+      const txt = box ? (box.querySelector('.aiResult') || {}).textContent || '' : '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => toast('اتنسخ')).catch(() => toast('مش قادر أنسخ، حدد النص بإيدك.'));
+      } else {
+        toast('مش قادر أنسخ، حدد النص بإيدك.');
+      }
+      break;
+    }
     case 'edit-last-update': {
       const m = s.members.find((x) => x.id === id);
       if (!m) return;
@@ -883,6 +1014,12 @@ export function init(opts) {
   });
   $('#btnAddLead').addEventListener('click', () => {
     if (isOwner()) openModal(leadFormHTML(null));
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'aiPrompt' && panelState && panelState.type === 'member') {
+      aiDrafts[panelState.id] = e.target.value;
+    }
   });
 
   document.addEventListener('change', (e) => {

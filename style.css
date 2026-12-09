@@ -338,3 +338,20 @@ input,select,textarea{font-family:inherit;font-size:inherit}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
+
+/* ---------- موظفين الذكاء الاصطناعي ---------- */
+.badge.ai{color:#9df5c0;background:rgba(61,220,132,.13);border-color:rgba(61,220,132,.35)}
+.sceneLabel.busy span{color:#ffd28a}
+.aiInput{
+  width:100%;min-height:76px;resize:vertical;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel3);color:var(--ink);padding:10px 12px;font-size:14px;line-height:1.6;
+}
+.aiInput:focus{outline:none;border-color:var(--accent)}
+.aiRun{
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--panel2);
+}
+.aiRun.bad{border-color:rgba(255,120,120,.35)}
+.aiPrompt{font-size:12px;color:var(--muted);margin-bottom:6px;line-height:1.5}
+.aiResult{font-size:14px;line-height:1.75;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.aiRun.bad .aiResult{color:#ff9d9d}
+.aiMeta{font-size:11px;color:var(--muted);margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}

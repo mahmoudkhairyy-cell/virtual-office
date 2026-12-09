@@ -16,13 +16,14 @@ export const AVAILABILITIES = [
 export const KINDS = {
   owner: 'المالك',
   employee: 'موظف',
+  ai: 'موظف AI',
   demo: 'تجريبي',
   assistant: 'مساعد AI',
 };
 
 export const LEAD_STAGES = ['جديد', 'تم التواصل', 'عرض سعر', 'تفاوض', 'تم البيع', 'مرفوض'];
 
-const KEY = 'virtual-office-state-v1';
+const KEY = 'virtual-office-state-v2';
 const listeners = new Set();
 let state = null;
 
@@ -87,50 +88,40 @@ function demoState() {
     { id: 'm-owner', name: 'أنت', title: 'مالك المقر', deptId: 'd-manage', kind: 'owner', color: '#ff8a2b',
       responsibilities: 'بتدير المقر والصلاحيات، وبتراجع التسليمات.', availability: 'free',
       lastUpdate: 'لسه مفيش تحديث', demo: false },
-    { id: 'm-demo-1', name: 'مسؤول الإدارة', title: 'إدارة وتنسيق', deptId: 'd-manage', kind: 'demo', color: '#ffb15c',
-      responsibilities: 'متابعة الخطط وتوزيع الشغل بين الأقسام.', availability: 'free',
-      lastUpdate: 'راجع خطة الأسبوع', demo: true },
-    { id: 'm-demo-2', name: 'مسؤول التشغيل', title: 'تشغيل', deptId: 'd-ops', kind: 'demo', color: '#4cc9f0',
-      responsibilities: 'تشغيل يومي ومتابعة المواعيد.', availability: 'busy',
-      lastUpdate: 'شغال على جدول التسليم', demo: true },
-    { id: 'm-demo-3', name: 'مسؤول التنفيذ', title: 'تنفيذ', deptId: 'd-prod', kind: 'demo', color: '#8b5cf6',
-      responsibilities: 'تنفيذ المهام وتسليم المخرجات.', availability: 'free',
-      lastUpdate: 'سلّم تصميم أولي', demo: true },
-    { id: 'm-demo-4', name: 'مسؤول التسويق', title: 'تسويق ومبيعات', deptId: 'd-sales', kind: 'demo', color: '#3ddc84',
-      responsibilities: 'حملات التسويق ومتابعة العملاء المحتملين.', availability: 'free',
-      lastUpdate: 'جهّز عرض سعر', demo: true },
-    { id: 'm-demo-5', name: 'مسؤول خدمة العملاء', title: 'خدمة عملاء', deptId: 'd-care', kind: 'demo', color: '#f472b6',
-      responsibilities: 'الرد على العملاء ومتابعة الشكاوى.', availability: 'meeting',
-      lastUpdate: 'في اجتماع مع عميل', demo: true },
+    { id: 'm-ai-sales', name: 'كريم', title: 'مبيعات', deptId: 'd-sales', kind: 'ai', color: '#3ddc84',
+      role: 'بتبيع خطوط وباقات ونت أرضي في فرع اتصالات في مصر. بتكتب عروض أسعار، وردود على اعتراضات العملاء، وسكربتات مكالمات، وخطط يومية للفرع بأرقام مستهدفة.',
+      responsibilities: 'عروض أسعار، ردود على الاعتراضات، سكربتات مكالمات، خطة يومية بأرقام.',
+      availability: 'free', lastUpdate: 'جاهز يشتغل', demo: false },
+    { id: 'm-ai-marketing', name: 'منة', title: 'تسويق', deptId: 'd-sales', kind: 'ai', color: '#22c55e',
+      role: 'بتكتب بوستات وحملات ومحتوى قصير للسوشيال ميديا بالمصري، وأفكار عروض للفرع، وكلام إعلانات وكابشنز وهاشتاجات.',
+      responsibilities: 'بوستات، حملات، كابشنز، أفكار عروض.',
+      availability: 'free', lastUpdate: 'جاهزة تشتغل', demo: false },
+    { id: 'm-ai-care', name: 'سارة', title: 'خدمة عملاء', deptId: 'd-care', kind: 'ai', color: '#f472b6',
+      role: 'بترد على شكاوى واستفسارات العملاء بلطف وبحل عملي، وبتكتب ردود جاهزة للواتساب والرسائل، وبتصنّف الشكاوى.',
+      responsibilities: 'ردود العملاء، حل الشكاوى، ردود واتساب جاهزة.',
+      availability: 'free', lastUpdate: 'جاهزة تشتغل', demo: false },
+    { id: 'm-ai-ops', name: 'أحمد', title: 'تشغيل', deptId: 'd-ops', kind: 'ai', color: '#4cc9f0',
+      role: 'بتظبط جداول الشيفتات وتوزيع الموظفين، ومتابعة المخزون والأجهزة، وبتكتب تقرير تشغيل يومي مختصر.',
+      responsibilities: 'شيفتات، مخزون، تقرير تشغيل يومي.',
+      availability: 'free', lastUpdate: 'جاهز يشتغل', demo: false },
+    { id: 'm-ai-exec', name: 'يوسف', title: 'تنفيذ', deptId: 'd-prod', kind: 'ai', color: '#8b5cf6',
+      role: 'بتحوّل أي فكرة لمخرج جاهز: نص، جدول، خطوات تنفيذ مرتبة، أو محتوى ملف. بتحب الشغل المنظم والقوائم.',
+      responsibilities: 'مخرجات جاهزة، جداول، خطوات تنفيذ.',
+      availability: 'free', lastUpdate: 'جاهز يشتغل', demo: false },
+    { id: 'm-ai-chief', name: 'نور', title: 'منسّق المكتب', deptId: 'd-manage', kind: 'ai', color: '#ffb15c',
+      role: 'بتوزّع الشغل على موظفين المكتب، وبتلخّص الاجتماعات والملاحظات، وبتكتب خطة أسبوعية ومتابعة للمهام المتأخرة.',
+      responsibilities: 'توزيع الشغل، تلخيص، خطة أسبوعية.',
+      availability: 'free', lastUpdate: 'جاهزة تشتغل', demo: false },
   ];
-  const tasks = [
-    { id: 't-demo-1', title: 'تجهيز عرض سعر لعميل جديد', project: 'عرض تجريبي', deptId: 'd-sales',
-      ownerId: 'm-demo-4', due: todayISO(), status: 'doing', output: 'ملف عرض سعر PDF',
-      createdAt: now, updatedAt: now, handoffs: [], demo: true },
-    { id: 't-demo-2', title: 'مراجعة تقرير الأسبوع', project: 'تشغيل', deptId: 'd-ops',
-      ownerId: 'm-demo-2', due: todayISO(-1), status: 'review', output: 'ملاحظات مكتوبة',
-      createdAt: now, updatedAt: now, demo: true,
-      handoffs: [{ at: now, fromId: 'm-demo-2', toId: 'm-owner', delivered: 'تقرير الأسبوع جاهز للمراجعة', next: 'اعتماد التقرير أو طلب تعديل', fromDeptId: 'd-ops', toDeptId: 'd-manage' }] },
-    { id: 't-demo-3', title: 'تسليم تصميم البانر', project: 'حملة تجريبية', deptId: 'd-prod',
-      ownerId: 'm-demo-3', due: todayISO(-2), status: 'doing', output: 'ملفات التصميم',
-      createdAt: now, updatedAt: now, handoffs: [], demo: true },
-    { id: 't-demo-4', title: 'تحديث بيانات العملاء', project: 'خدمة عملاء', deptId: 'd-care',
-      ownerId: 'm-demo-5', due: todayISO(2), status: 'new', output: 'قاعدة بيانات محدّثة',
-      createdAt: now, updatedAt: now, handoffs: [], demo: true },
-  ];
-  const leads = [
-    { id: 'l-demo-1', name: 'عميل تجريبي ١', stage: 'عرض سعر', lastContact: todayISO(-1),
-      nextAction: 'متابعة العرض', nextDate: todayISO(1), demo: true },
-    { id: 'l-demo-2', name: 'عميل تجريبي ٢', stage: 'تم التواصل', lastContact: todayISO(-3),
-      nextAction: 'تحديد اجتماع', nextDate: todayISO(), demo: true },
-  ];
+  const tasks = [];
+  const leads = [];
   return {
     version: 1,
     createdAt: now,
     updatedAt: now,
     settings: {
-      officeName: 'مقر تجريبي',
-      field: 'بيانات تجريبية قابلة للتعديل',
+      officeName: 'مكتبك',
+      field: 'موظفين ذكاء اصطناعي — اكتب مهمة وهم ينفذوها',
       userMode: 'team',
       goals: ['delivery', 'team', 'sales'],
       ownerName: 'أنت',
@@ -354,6 +345,7 @@ export function addTask(data) {
       createdAt: Date.now(),
       updatedAt: Date.now(),
       handoffs: [],
+      runs: [],
       demo: false,
     };
     s.tasks.push(t);
@@ -369,6 +361,17 @@ export function updateTask(id, patch) {
     Object.assign(t, patch);
     if (owner) t.deptId = owner.deptId;
     t.updatedAt = Date.now();
+  });
+}
+
+export function addRun(taskId, run) {
+  return commit((s) => {
+    const t = s.tasks.find((x) => x.id === taskId);
+    if (!t) return null;
+    t.runs = Array.isArray(t.runs) ? t.runs : [];
+    t.runs.push(run);
+    t.updatedAt = Date.now();
+    return t;
   });
 }
 
