@@ -111,6 +111,20 @@ input,select,textarea{font-family:inherit;font-size:inherit}
 .legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .sceneFallback{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;z-index:7;background:#0b0d12}
 
+
+/* ---------- نصوص المشهد 3D (HTML فوق الكانفس) ---------- */
+.sceneOverlay{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.sceneLabel{
+  position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;
+  padding:3px 9px;border-radius:999px;
+  background:rgba(10,13,19,.84);border:1px solid rgba(255,255,255,.14);
+  color:#eef2fa;font-size:12px;font-weight:700;white-space:nowrap;
+  pointer-events:auto;cursor:pointer;will-change:transform;
+}
+.sceneLabel i{width:7px;height:7px;border-radius:50%;flex:0 0 auto;display:inline-block}
+.sceneLabel:hover{border-color:var(--accent)}
+@media (max-width:860px){ .sceneLabel{font-size:10px;padding:2px 7px} }
+
 /* ---------- board ---------- */
 .viewBoard{padding:14px 16px 40px;overflow:auto}
 .todayStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
@@ -276,8 +290,8 @@ input,select,textarea{font-family:inherit;font-size:inherit}
   .viewBoard{padding:10px 10px 90px}
   .todayStrip{grid-template-columns:1fr;gap:8px}
   .todayCard ul{max-height:none}
-  .board{scroll-snap-type:x mandatory}
-  .col{scroll-snap-align:start}
+  .board{display:block;overflow:visible}
+  .col{width:auto;flex:none;margin-bottom:10px;scroll-snap-align:none}
   .panel{
     top:auto;left:0;right:0;bottom:0;width:100%;max-width:none;
     border-radius:18px 18px 0 0;max-height:82vh;padding:14px 14px 24px;
