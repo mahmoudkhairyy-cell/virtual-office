@@ -342,7 +342,7 @@ export function createOffice(container, opts) {
         bobbing.push({ group: avatar.group, phase: Math.random() * Math.PI * 2, baseY: 0 });
         const avail = member.availability || 'free';
         const dot = avail === 'free' ? '#3ddc84' : avail === 'busy' ? '#ffb020' : avail === 'meeting' ? '#7aa2ff' : '#8d97ab';
-        makeLabel(member.name, dot, x + offset, 2.0, z + 1.5, avatar.pick, true);
+        makeLabel(member.name, dot, x + offset, 2.0, z + 1.5, avatar.pick, true, 'member');
       });
     });
 
@@ -353,7 +353,7 @@ export function createOffice(container, opts) {
       dynamic.add(avatar.group);
       avatar.group.traverse((o) => { if (o.isMesh) pickables.push(o); });
       bobbing.push({ group: avatar.group, phase: Math.random() * Math.PI * 2, baseY: 0 });
-      makeLabel(member.name, '#7aa2ff', -6 + j * 1.4, 2.0, 9, avatar.pick, true);
+      makeLabel(member.name, '#7aa2ff', -6 + j * 1.4, 2.0, 9, avatar.pick, true, 'member');
     });
   }
 
@@ -482,11 +482,16 @@ export function createOffice(container, opts) {
   function positionLabels() {
     const w = container.clientWidth || 1;
     const h = container.clientHeight || 1;
+    const compact = w < 620;
     for (const entry of labels) {
+      const isMember = entry.el.classList.contains('member');
+      if (compact && isMember) { entry.el.style.display = 'none'; continue; }
       tmpVec.copy(entry.pos).project(camera);
       if (tmpVec.z > 1) { entry.el.style.display = 'none'; continue; }
       entry.el.style.display = '';
-      const x = (tmpVec.x * 0.5 + 0.5) * w;
+      if (!entry.w) entry.w = entry.el.offsetWidth || 0;
+      const half = (entry.w || 0) / 2 + 4;
+      const x = clamp((tmpVec.x * 0.5 + 0.5) * w, half, w - half);
       const y = (-tmpVec.y * 0.5 + 0.5) * h;
       entry.el.style.transform = 'translate(-50%,-100%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
     }
