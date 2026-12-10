@@ -78,11 +78,11 @@ export function dueInfo(iso) {
 function demoState() {
   const now = Date.now();
   const depts = [
-    { id: 'd-manage', name: 'إدارة', color: '#ff8a2b', x: -9.5, z: -6, demo: true },
-    { id: 'd-ops', name: 'تشغيل', color: '#4cc9f0', x: -3.5, z: -6.5, demo: true },
-    { id: 'd-prod', name: 'تنفيذ', color: '#8b5cf6', x: 2.5, z: -6.5, demo: true },
-    { id: 'd-sales', name: 'تسويق ومبيعات', color: '#3ddc84', x: 8.5, z: -6, demo: true },
-    { id: 'd-care', name: 'خدمة عملاء', color: '#f472b6', x: 6.5, z: 3, demo: true },
+    { id: 'd-manage', name: 'إدارة', color: '#ff8a2b', x: -9.5, z: -6, demo: false },
+    { id: 'd-ops', name: 'تشغيل', color: '#4cc9f0', x: -3.5, z: -6.5, demo: false },
+    { id: 'd-prod', name: 'تنفيذ', color: '#8b5cf6', x: 2.5, z: -6.5, demo: false },
+    { id: 'd-sales', name: 'تسويق ومبيعات', color: '#3ddc84', x: 8.5, z: -6, demo: false },
+    { id: 'd-care', name: 'خدمة عملاء', color: '#f472b6', x: 6.5, z: 3, demo: false },
   ];
   const members = [
     { id: 'm-owner', name: 'أنت', title: 'مالك المقر', deptId: 'd-manage', kind: 'owner', color: '#ff8a2b',
